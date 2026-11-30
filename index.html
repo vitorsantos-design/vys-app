@@ -251,6 +251,18 @@ select.in{appearance:none;-webkit-appearance:none;padding-right:46px;background-
 .toast button{background:none;border:0;color:#5b9bff;cursor:pointer;padding:4px}
 .tip{position:fixed;z-index:40;background:var(--dark);color:#ececed;font-size:12px;line-height:1;white-space:nowrap;padding:7px 11px;border-radius:999px;pointer-events:none;opacity:0;transform:translateY(2px);transition:opacity .12s,transform .12s}
 .tip.on{opacity:1;transform:none}
+.tourhole{position:fixed;z-index:50;border-radius:14px;box-shadow:0 0 0 9999px rgba(10,10,12,.5);pointer-events:none;transition:all .25s ease}
+.tourblock{position:fixed;inset:0;z-index:49}
+.tourcard{position:fixed;z-index:51;width:min(340px,calc(100vw - 32px));background:var(--card);color:var(--ink);border-radius:18px;padding:18px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.18);transition:top .25s ease,left .25s ease}
+.tourcard .st{font-size:12px;color:var(--mut)}
+.tourcard h4{font-weight:500;font-size:18px;letter-spacing:-.015em;margin:4px 0 6px}
+.tourcard p{font-size:14px;color:var(--mut)}
+.tourcard .tb{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:8px}
+.tourcard .dots{display:flex;gap:5px}
+.tourcard .dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.tourcard .dots i.on{background:var(--ink)}
+.tourcard .btn{min-height:36px;padding:0 14px;font-size:13px}
+.tourcard .skip{background:none;border:0;color:var(--mut);font-size:13px;cursor:pointer;padding:6px}
 .reveal{animation:rv .6s ease-out both}
 @keyframes rv{from{filter:blur(10px);opacity:0}to{filter:none;opacity:1}}
 @media(max-width:900px){.cols,.foot,.ashby{grid-template-columns:minmax(0,1fr)}.side{position:static}.band{grid-template-columns:minmax(0,1fr)}.phone{margin:0 auto}}
@@ -290,7 +302,7 @@ select.in{appearance:none;-webkit-appearance:none;padding-right:46px;background-
     <p class="lab2"><span>Sample data</span>Candidates, roles, calls and the Ashby feed are made up.</p>
     <div>
       <details><summary>Promise rules, and where each one comes from</summary><dl class="rules" id="rules"></dl></details>
-      <p style="margin-top:12px">Saved in this browser only. <button class="lnk" id="reset">Reset sample data</button></p>
+      <p style="margin-top:12px">Saved in this browser only. <button class="lnk" id="reset">Reset sample data</button> <button class="lnk" id="tourbtn" style="margin-left:10px">Show the tour again</button></p>
     </div>
   </footer>
 </main>
@@ -525,6 +537,32 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['list','bu
  document.addEventListener('mouseover',e=>{const el=e.target.closest('[data-tip]');if(el&&el!==cur)show(el);else if(!el&&cur)hide()});
  document.addEventListener('focusin',e=>{const el=e.target.closest('[data-tip]');if(el&&el.matches(':focus-visible'))show(el)});
  document.addEventListener('focusout',hide);document.addEventListener('click',hide,true);addEventListener('scroll',hide,{passive:true})}
+/* first run tour */
+{const STEPS=[
+ {sel:null,t:'Welcome, Vy',p:'All your tasks in one list. Your own response times set each deadline, so you never have to decide when something is due.'},
+ {sel:'.addbtn',t:'Add a task',p:'Pick what kind it is and your promise sets the deadline: replies within 48 hours, follow ups after about 3 days, reviews within a week.'},
+ {sel:'.callpill',t:'Straight off a call',p:'Log it here. It adds feedback for the hiring manager, due today, plus a reply or a rejection, in one go.'},
+ {sel:'.rows .row',t:'Tick it off',p:'Tick a task when it’s done. It waits 30 seconds in case it was a mistake. The line underneath shows how much of the time for that promise has passed.'},
+ {sel:'#tabs',t:'Three ways to see it',p:'The same tasks as a list, in buckets, or on your calendar next to your calls. Done keeps everything you finished.'},
+ {sel:'#phonebtn',t:'On your phone',p:'Your tasks also go to your calendar with no candidate details, so you can check them on your phone.'}];
+ let i=0,on=false;const hole=document.createElement('div'),blk=document.createElement('div'),card=document.createElement('div');
+ hole.className='tourhole';blk.className='tourblock';card.className='tourcard';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');card.setAttribute('aria-labelledby','tourt');
+ function place(){if(!on)return;const s=STEPS[i],el=s.sel&&document.querySelector(s.sel);
+  card.innerHTML=`<p class="st">${i+1} of ${STEPS.length}</p><h4 id="tourt">${s.t}</h4><p>${s.p}</p><div class="tb"><div class="dots">${STEPS.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div><div style="display:flex;gap:6px;align-items:center">${i<STEPS.length-1?'<button class="skip" data-tour="skip">Skip</button>':''}${i?'<button class="btn" data-tour="back">Back</button>':''}<button class="btn pr" data-tour="next">${i<STEPS.length-1?'Next':'Start'}</button></div></div>`;
+  const cw=card.offsetWidth,ch=card.offsetHeight;
+  if(!el){hole.style.cssText='left:50%;top:40%;width:0;height:0';card.style.left=(innerWidth-cw)/2+'px';card.style.top=Math.max(16,(innerHeight-ch)/2)+'px'}
+  else{const r=el.getBoundingClientRect(),pad=6;hole.style.cssText=`left:${r.left-pad}px;top:${r.top-pad}px;width:${r.width+pad*2}px;height:${r.height+pad*2}px`;
+   let y=r.bottom+14;if(y+ch>innerHeight-12)y=Math.max(12,r.top-ch-14);card.style.top=y+'px';card.style.left=Math.min(Math.max(16,r.left+r.width/2-cw/2),innerWidth-cw-16)+'px'}
+  card.querySelector('[data-tour="next"]').focus({preventScroll:true})}
+ function go(k){i=k;const s=STEPS[i],el=s.sel&&document.querySelector(s.sel);if(el&&el.closest('main')){el.scrollIntoView({block:'center'})}setTimeout(place,reduce?0:60)}
+ function start(){if(on)return;if(v!=='list'){v='list';location.hash=v;render()}scrollTo(0,0);on=true;document.body.append(blk,hole,card);go(0)}
+ function end(){on=false;blk.remove();hole.remove();card.remove();S.toured=true;save();scrollTo({top:0,behavior:reduce?'auto':'smooth'})}
+ card.addEventListener('click',e=>{const b=e.target.closest('[data-tour]');if(!b)return;e.stopPropagation();const a=b.dataset.tour;if(a==='skip')end();else if(a==='back')go(i-1);else if(i<STEPS.length-1)go(i+1);else end()});
+ blk.addEventListener('click',e=>e.stopPropagation());
+ addEventListener('resize',place);addEventListener('keydown',e=>{if(!on)return;if(e.key==='Escape')end();if(e.key==='ArrowRight'&&i<STEPS.length-1)go(i+1);if(e.key==='ArrowLeft'&&i)go(i-1)});
+ $('#tourbtn').addEventListener('click',start);
+ setTimeout(()=>{if(!S.toured)start()},700);
+}
 load();render();setInterval(()=>{if(!document.querySelector('#forms :focus,#view input:focus'))render()},60000);setInterval(check,30000);
 }
 </script>
