@@ -28,7 +28,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:400 15px/1.5 "Inter Tight",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
-button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 p{margin:0}
 ul{list-style:none;margin:0;padding:0}
 [hidden]{display:none!important}
@@ -263,6 +263,19 @@ select.in{appearance:none;-webkit-appearance:none;padding-right:46px;background-
 .tourcard .dots i.on{background:var(--ink)}
 .tourcard .btn{min-height:36px;padding:0 14px;font-size:13px}
 .tourcard .skip{background:none;border:0;color:var(--mut);font-size:13px;cursor:pointer;padding:6px}
+.ai{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.aitag{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink);background:var(--sf);border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.aitag svg{color:var(--blue)}
+.draftbox{margin-top:10px;display:grid;gap:8px;max-width:62ch}
+.draftbox textarea{font-size:14px;line-height:1.5;min-height:180px;resize:vertical;background:var(--card);border-color:var(--line)}
+.draftbox .btns{align-items:center}
+.dnote{font-size:12px;color:var(--mut)}
+.row.sugg{background:linear-gradient(90deg,color-mix(in srgb,var(--blue) 5%,transparent),transparent 60%)}
+.row.sugg .ttl{color:var(--mut)}
+.col .ai{margin-top:8px}.col .aitag{white-space:normal}
+.allclear{display:flex;gap:14px;align-items:center;background:var(--green);color:var(--onp);border-radius:16px;padding:16px 18px;margin:4px 0 8px}
+.allclear b{font-weight:500}
+.big b.ac{font-size:clamp(34px,4.6vw,52px);letter-spacing:-.03em}
 .reveal{animation:rv .6s ease-out both}
 @keyframes rv{from{filter:blur(10px);opacity:0}to{filter:none;opacity:1}}
 @media(max-width:900px){.cols,.foot,.ashby{grid-template-columns:minmax(0,1fr)}.side{position:static}.band{grid-template-columns:minmax(0,1fr)}.phone{margin:0 auto}}
@@ -339,12 +352,15 @@ const warnOf=t=>{const r=ruleFor(t);return r.warn?t.start+r.warn*H:null};
 const N0={on:false,late:false,warn:false,p0:false};
 let S={tasks:[],batch:'',stuck:[],notif:{...N0}};
 function mk(kind,who,role,ch,note,agoH,x={}){const t={id:uid(),kind,who,role,ch,note,start:Date.now()-agoH*H,done:false,doneAt:null,snooze:null,strong:false,spoken:false,...x};t.due=dueOf(t);return t}
+const DRAFT_HK='Recommendation: move forward to the panel.\n\nStrengths: clear systems thinking in the task. She explained the trade offs in her navigation model and her visual craft is strong.\n\nConcerns: lighter on user research. She relied on assumptions rather than testing them.\n\nReasoning: the role needs systems thinking first, and the team can support research.\n\nMissing: salary expectations weren\u2019t discussed. Ask before the panel.';
+const DRAFT_SW='Hi Sam,\n\nThank you for taking the time to talk with me about the Data Analyst role. After careful thought, we\u2019ve decided not to move forward. At this level the team needs deeper SQL experience, and I didn\u2019t want to keep you waiting.\n\nI enjoyed our conversation and wish you the best with your search.\n\nBest,\nVy';
 function seed(){const n=Date.now();S={notif:{...N0},batch:'16:30',stuck:[{id:'s1',who:'Jonah Whitfield',role:'da',stage:'Recruiter screen',days:9},{id:'s2',who:'Maya Lindqvist',role:'ops',stage:'Hiring manager interview',days:6}],tasks:[
  mk('reply','Amara Okafor','be','Email','Other offer closes Friday',46,{strong:true,stage:'Hiring manager interview'}),
  mk('followup','Dev Patel','ops','Email','No reply to the scheduling email',75,{stage:'Recruiter screen'}),
  mk('reply','Luca Benedetti','ae','WhatsApp','Asked how commission is split',30,{stage:'Recruiter screen'}),
- mk('feedback','Hannah Kim','pd','Ashby','Salary expectations not covered yet',1,{stage:'Skills assessment'}),
- mk('reject','Sam Whitley','da','Ashby','Not enough SQL depth for this level',38,{spoken:true,stage:'Recruiter screen'}),
+ mk('feedback','Hannah Kim','pd','Ashby','Salary expectations not covered yet',1,{stage:'Skills assessment',ai:{src:'Granola',draft:DRAFT_HK}}),
+ mk('reject','Sam Whitley','da','Email','Not enough SQL depth for this level',38,{spoken:true,stage:'Recruiter screen',ai:{src:'your notes',draft:DRAFT_SW}}),
+ mk('reply','Mei Tanaka','ae','Email','Asked to move tomorrow\u2019s screen to the afternoon',1,{stage:'Recruiter screen',ai:{src:'Superhuman',confirm:true}}),
  mk('reject','Ines Duarte','ae','Ashby','Not a match for this level',100,{stage:'Application Review'}),
  mk('chase',"Priya's assistant",'be','Slack','Two panel slots for Amara',2,{pickDue:n+20*H,stage:'Panel interview'}),
  mk('review','14 new applicants','pd','Ashby','Oldest has waited 4 days',96,{stage:'Application Review'}),
@@ -365,6 +381,13 @@ const title=t=>(K[t.kind].verb?K[t.kind].verb+' ':'')+t.who;
 function batchAt(d0=sod(Date.now())){if(!S.batch)return null;const[h,m]=S.batch.split(':').map(Number);return d0+h*H+m*6e4}
 function openLabel(t){if(!t.ch||!CH[t.ch])return'';if(t.kind==='followup'&&t.ch==='Email')return'Open draft in Superhuman';if(t.kind==='chase'&&t.ch==='Slack')return'Open Slack nudge';return CH[t.ch]}
 function shortLabel(t){if(t.kind==='followup'&&t.ch==='Email')return'Draft';if(t.kind==='chase'&&t.ch==='Slack')return'Nudge';return({Email:'Superhuman',Ashby:'Ashby',WhatsApp:'WhatsApp',LinkedIn:'LinkedIn',Slack:'Slack'})[t.ch]||'Open'}
+const ISPARK='<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.1 6.3 6.4 2.2-6.4 2.2L12 19.5l-2.1-6.3L3.5 11l6.4-2.2z"/></svg>';
+const openDrafts=new Set();
+function aiLine(t){if(!t.ai||t.done)return'';const a=t.ai;
+ if(a.confirm)return `<div class="ai"><span class="aitag">${ISPARK}Suggested by Claude from ${esc(a.src)}</span><button class="pill" data-aiok="${t.id}">Add to my list</button><button class="pill g" data-aino="${t.id}">Dismiss</button></div>`;
+ if(!a.draft)return'';const op=openDrafts.has(t.id);
+ return `<div class="ai"><span class="aitag">${ISPARK}Drafted by Claude from ${esc(a.src)}</span><button class="pill" data-draft="${t.id}" aria-expanded="${op}">${op?'Hide draft':'Review draft'}</button></div>`+
+ (op?`<div class="draftbox"><textarea class="in" data-drafttext="${t.id}" rows="8" aria-label="Draft for ${esc(t.who)}">${esc(a.draft)}</textarea><div class="btns"><button class="pill" data-copy="${t.id}">Copy</button><button class="pill" data-mock="${t.kind==='feedback'?'Paste into Ashby':'Open in Superhuman'}">${t.kind==='feedback'?'Paste into Ashby':'Open in Superhuman'}</button><span class="dnote">You check it and send it yourself.</span></div></div>`:'')}
 function progTip(f){return f>=1?'The time for this promise has run out':Math.round(f*100)+'% of the time for this promise has passed'}
 const ICK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.3 4.3L19 7.2"/></svg>';
 const ICL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
@@ -375,8 +398,8 @@ function row(t){const n=Date.now(),s=st(t),sn=!t.done&&t.snooze&&t.snooze>n;let 
  const held=!t.done&&t.kind==='reject'&&s!=='late'?`<p class="hold">${ba?(n<ba?'Waits for your '+S.batch+' batch':'Batch is open'):'Waits for your rejection batch'}</p>`:'';
  const meta=[r?`<span class="pp p${r[1]}">P${r[1]}</span><span>${r[0]}</span>`:'',t.stage?`<span>${esc(t.stage)}</span>`:'',t.ch?`<span>${esc(t.ch)}</span>`:'',t.kind==='reject'?`<span>${t.spoken?'Spoken to':'Not spoken to'}</span>`:''].join('');
  const vb=K[t.kind].verb;
- return `<li class="row s-${s}${sn?' sn':''}" id="r-${t.id}"><button class="chk" data-tick="${t.id}" data-tip="${t.done?'Marked as done':'Mark as done'}" aria-label="${t.done?'Marked as done. Click to undo':'Mark as done'}: ${esc(title(t))}">${ICK}</button>
- <div><p class="ttl">${vb?`<span class="vb">${vb}</span> `:''}${esc(t.who)}${t.strong?'<span class="sy">Strong yes</span>':''}</p>${meta?`<p class="meta">${meta}</p>`:''}${t.note?`<p class="note">${esc(t.note)}</p>`:''}${held}${sn?`<p class="snl${t.due!=null&&t.snooze>t.due?' bad':''}">Snoozed till ${dayw(t.snooze)} ${clock(t.snooze)}${t.due!=null&&t.snooze>t.due?', after the promise':''}</p>`:''}</div>
+ return `<li class="row s-${s}${sn?' sn':''}${t.ai&&t.ai.confirm&&!t.done?' sugg':''}" id="r-${t.id}"><button class="chk" data-tick="${t.id}" data-tip="${t.done?'Marked as done':'Mark as done'}" aria-label="${t.done?'Marked as done. Click to undo':'Mark as done'}: ${esc(title(t))}">${ICK}</button>
+ <div><p class="ttl">${vb?`<span class="vb">${vb}</span> `:''}${esc(t.who)}${t.strong?'<span class="sy">Strong yes</span>':''}</p>${meta?`<p class="meta">${meta}</p>`:''}${t.note?`<p class="note">${esc(t.note)}</p>`:''}${held}${aiLine(t)}${sn?`<p class="snl${t.due!=null&&t.snooze>t.due?' bad':''}">Snoozed till ${dayw(t.snooze)} ${clock(t.snooze)}${t.due!=null&&t.snooze>t.due?', after the promise':''}</p>`:''}</div>
  <div class="due"><b>${s==='late'||s==='urgent'?`<i class="dot d-${s==='late'?'late':'urg'}"></i>`:''}${a}</b><span>${b}</span>${t.done?'':`<div class="ra">${ol?`<button class="pill" data-mock="${esc(ol)}"><span class="lg">${esc(ol)}</span><span class="shl">${esc(shortLabel(t))}</span></button>`:''}<button class="later" data-later="${t.id}" aria-label="Snooze until a time you pick" data-tip="Snooze until a time you pick">${ICL}</button></div><div class="snzrow" data-snzrow="${t.id}" hidden><input type="datetime-local" aria-label="Snooze until"><button class="pill" data-snz="${t.id}">Snooze</button></div>`}</div>
  ${!t.done&&t.due!=null?`<span class="prog" data-tip="${progTip(f)}" role="img" aria-label="${progTip(f)}"><i style="--f:${f.toFixed(3)}"></i></span>`:''}</li>`}
 const HOLD=30000;
@@ -386,7 +409,7 @@ function place(t){const n=Date.now();if(t.due==null)return'none';if(t.due<n)retu
 const EMPTY='<li class="empty">Nothing here.</li>';
 function grp(t){const p=place(t);if(p==='late'||p==='none')return p;if(p==='urgent')return'today';return Math.round((sod(t.due)-sod(Date.now()))/D)===1?'tomorrow':'later'}
 const GRPS=[['late','Late','d-late'],['today','Today','d-urg'],['tomorrow','Tomorrow',''],['later','Later',''],['none','No deadline','']];
-function vList(){const o=shown().sort(sorter);let h='';
+function vList(){const o=shown().sort(sorter);let h='';if(!o.some(t=>!t.done&&(place(t)==='late'||place(t)==='urgent')))h+=`<li class="allclear"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.3 4.3L19 7.2"/></svg><span><b>Nothing due today.</b> Time for the nurture pipeline.</span></li>`;
  GRPS.forEach(([k,name,dot])=>{const l=o.filter(t=>grp(t)===k);if(!l.length)return;h+=`<li class="grp"><span>${dot?`<i class="dot ${dot}"></i>`:''}${name}</span><span class="gn">${l.filter(t=>!t.done).length}</span></li>`+l.map(row).join('')});
  return `<div class="cols"><div class="side"><p class="lab2"><span>${open().length} open</span>Everything, in order</p><p class="r">Late first. Then by deadline. On the same day, P0 to P3 decides. Tasks with no deadline sit at the end.</p></div><ul class="rows">${h||EMPTY}</ul></div>`}
 function vBuckets(){const n=Date.now(),o=shown(),ba=batchAt();
@@ -473,7 +496,7 @@ let v=['list','buckets','cal','arch','phone'].includes(location.hash.slice(1))?l
 function render(){const n=Date.now(),eot=sod(n)+D-1,o=open(),late=o.filter(t=>st(t)==='late').length,urg=o.filter(t=>st(t)==='urgent').length,doneT=S.tasks.filter(t=>t.done&&t.doneAt>=sod(n)).length,c=late+urg,hr=new Date(n).getHours();
  $('#hello').textContent=(hr<12?'Good morning':hr<18?'Good afternoon':'Good evening')+', Vy.';
  $('#date').textContent=new Date(n).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
- $('#big').textContent=c;$('#bigl').textContent=(c===1?'task':'tasks')+' due today, late included';
+ if(c){$('#big').textContent=c;$('#big').classList.remove('ac');$('#bigl').textContent=(c===1?'task':'tasks')+' due today, late included'}else{$('#big').textContent='All clear';$('#big').classList.add('ac');$('#bigl').textContent='Nothing due today'}
  $('#chips').innerHTML=`<span class="chip"><i class="dot d-late"></i>${late} late</span><span class="chip"><i class="dot d-urg"></i>${urg} due today</span><span class="chip ok"><i class="dot d-done"></i>${doneT} done today</span>`+(canSave?'':'<span class="chip" style="color:var(--late)">This browser won’t save</span>');
  $('#donec').textContent=S.tasks.filter(t=>t.done).length;
  $('#bell').innerHTML=$('#bell').innerHTML.replace(/<i class="on"><\/i>/,'')+(S.notif.on?'<i class="on"></i>':'');
@@ -485,7 +508,7 @@ function render(){const n=Date.now(),eot=sod(n)+D-1,o=open(),late=o.filter(t=>st
  $('#ashby').innerHTML=S.stuck.length&&(v==='list'||v==='buckets')?`<div class="ashby"><p class="lab2"><span>From Ashby, mocked</span>Ashby flagged these as stuck. Turn each one into a task.</p><div class="its">${S.stuck.map(s=>`<span class="it">${esc(s.who)} <span style="color:var(--mut)">${ROLES[s.role][0]}, ${s.days} days in ${s.stage}</span><button class="pill" data-stuck="${s.id}" data-k="reject">Add rejection</button><button class="pill" data-stuck="${s.id}" data-k="followup">Add follow up</button></span>`).join('')}</div></div>`:'';
  $('#view').innerHTML={list:vList,buckets:vBuckets,cal:vCal,arch:vArch,phone:vPhone}[v]();
  check();if(fe){const i=$('#q');i.focus();i.setSelectionRange(i.value.length,i.value.length)}}
-$('#rules').innerHTML=Object.values(K).map(r=>`<dt>${r.label}</dt><dd>${r.rule}. <i>${r.src}</i></dd>`).join('')+'<dt>Urgent</dt><dd>Due today. <i>Your call</i></dd><dt>Sorting</dt><dd>Late first, then deadline, P0 to P3 on the same day. <i>Your call</i></dd><dt>From Ashby</dt><dd>Stuck candidates count as spoken to, so a rejection follows the reply rule. <i>Your call</i></dd><dt>Calendar</dt><dd>Daily 9:00 event. <i>Assumption</i></dd>';
+$('#rules').innerHTML=Object.values(K).map(r=>`<dt>${r.label}</dt><dd>${r.rule}. <i>${r.src}</i></dd>`).join('')+'<dt>Urgent</dt><dd>Due today. <i>Your call</i></dd><dt>Sorting</dt><dd>Late first, then deadline, P0 to P3 on the same day. <i>Your call</i></dd><dt>From Ashby</dt><dd>Stuck candidates count as spoken to, so a rejection follows the reply rule. <i>Your call</i></dd><dt>Claude drafts</dt><dd>Claude drafts assessments and rejections from Granola and her notes, and suggests tasks from Superhuman. She reviews and sends. <i>Mocked</i></dd><dt>Calendar</dt><dd>Daily 9:00 event. <i>Assumption</i></dd>';
 let undoFn=null,tk;
 function toast(m,fn){$('#tmsg').textContent=m;undoFn=fn||null;$('#tundo').hidden=!fn;$('#toast').classList.add('on');clearTimeout(tk);tk=setTimeout(()=>$('#toast').classList.remove('on'),fn?5000:3000)}
 $('#tundo').addEventListener('click',()=>{if(undoFn){undoFn();undoFn=null;save();render()}$('#toast').classList.remove('on')});
@@ -505,6 +528,10 @@ document.addEventListener('click',e=>{const g=s=>e.target.closest(s);let el;
   setTimeout(()=>{if(!t.done||t.doneAt!==at)return;const li=document.getElementById('r-'+t.id);if(li&&!reduce)li.classList.add('leaving');setTimeout(()=>{if(t.done&&t.doneAt===at)render()},reduce?0:450)},HOLD-450);return}
  if(el=g('[data-later]')){const r=document.querySelector(`[data-snzrow="${el.dataset.later}"]`);r.hidden=!r.hidden;if(!r.hidden)r.querySelector('input').focus();return}
  if(el=g('[data-snz]')){const t=find(el.dataset.snz),i=document.querySelector(`[data-snzrow="${t.id}"] input`);if(!i.value){i.focus();return}const prev=t.snooze;t.snooze=+new Date(i.value);save();render();toast(t.due!=null&&t.snooze>t.due?'Snoozed past your promise. It stays on your list.':'Snoozed. It stays on your list.',()=>{t.snooze=prev});return}
+ if(el=g('[data-draft]')){const id=el.dataset.draft;openDrafts.has(id)?openDrafts.delete(id):openDrafts.add(id);render();const ta=document.querySelector(`[data-drafttext="${id}"]`);if(ta)ta.focus({preventScroll:true});return}
+ if(el=g('[data-copy]')){const t=find(el.dataset.copy);try{navigator.clipboard.writeText(t.ai.draft).then(()=>toast('Draft copied'),()=>toast('Copy blocked here. Select the text instead.'))}catch(e){toast('Copy blocked here. Select the text instead.')}return}
+ if(el=g('[data-aiok]')){const t=find(el.dataset.aiok);t.ai.confirm=false;t.ai.src=t.ai.src;save();render();toast('Added to your list');return}
+ if(el=g('[data-aino]')){const t=find(el.dataset.aino),i=S.tasks.indexOf(t);S.tasks.splice(i,1);save();render();toast('Dismissed',()=>S.tasks.splice(i,0,t));return}
  if(el=g('[data-mock]')){toast(el.dataset.mock+' is mocked. Vy checks it and presses send.');return}
  if(el=g('[data-stuck]')){const s=S.stuck.find(x=>x.id===el.dataset.stuck);S.tasks.push(mk(el.dataset.k,s.who,s.role,'Ashby',`Ashby flagged ${s.days} days in this stage`,0,{spoken:true,stage:s.stage}));S.stuck=S.stuck.filter(x=>x!==s);save();render();toast('Added from Ashby');return}
  if(el=g('[data-cd]')){cd=el.dataset.cd==='0'?0:cd+Number(el.dataset.cd);render();return}
@@ -518,7 +545,7 @@ document.addEventListener('change',e=>{const nk=e.target.dataset&&e.target.datas
   if(nk==='on')S.notif={...N0};else S.notif[nk]=on;save();$('#forms').innerHTML='';render();return}
  if(e.target.id==='batch'){S.batch=e.target.value;save();render();return}
  const f=e.target.closest('[data-add]');if(f)pv(f)});
-document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value.trim().toLowerCase();render()}});
+document.addEventListener('input',e=>{const dt=e.target.dataset&&e.target.dataset.drafttext;if(dt){const t=find(dt);if(t&&t.ai){t.ai.draft=e.target.value;save()}return}if(e.target.id==='q'){q=e.target.value.trim().toLowerCase();render()}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
  if(f.matches('[data-add]')){const k=f.kind.value,x={spoken:f.spoken.checked,stage:k==='own'?'':f.stage.value};if(K[k].pick)x.pickDue=f.pick.value?+new Date(f.pick.value):null;
   const t=mk(k,f.who.value.trim(),k==='own'?'':f.role.value,k==='own'?'':f.ch.value,f.note.value.trim(),K[k].pick?0:+f.ago.value,x);S.tasks.push(t);showForm='';$('#forms').innerHTML='';save();render();
@@ -543,6 +570,7 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['list','bu
  {sel:'.addbtn',t:'Add a task',p:'Pick what kind it is and your promise sets the deadline: replies within 48 hours, follow ups after about 3 days, reviews within a week.'},
  {sel:'.callpill',t:'Straight off a call',p:'Log it here. It adds feedback for the hiring manager, due today, plus a reply or a rejection, in one go.'},
  {sel:'.rows .row',t:'Tick it off',p:'Tick a task when it’s done. It waits 30 seconds in case it was a mistake. The line underneath shows how much of the time for that promise has passed.'},
+ {sel:'.aitag',t:'Drafts from Claude',p:'When a Granola note is ready, Claude drafts the assessment or the rejection for you, and suggests tasks from new emails. You review everything and send it yourself.'},
  {sel:'#tabs',t:'Three ways to see it',p:'The same tasks as a list, in buckets, or on your calendar next to your calls. Done keeps everything you finished.'},
  {sel:'#phonebtn',t:'On your phone',p:'Your tasks also go to your calendar with no candidate details, so you can check them on your phone.'}];
  let i=0,on=false;const hole=document.createElement('div'),blk=document.createElement('div'),card=document.createElement('div');
@@ -563,7 +591,7 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['list','bu
  $('#tourbtn').addEventListener('click',start);
  setTimeout(()=>{if(!S.toured)start()},700);
 }
-load();render();setInterval(()=>{if(!document.querySelector('#forms :focus,#view input:focus'))render()},60000);setInterval(check,30000);
+load();render();setInterval(()=>{if(!document.querySelector('#forms :focus,#view input:focus,#view textarea:focus'))render()},60000);setInterval(check,30000);
 }
 </script>
 <script>
